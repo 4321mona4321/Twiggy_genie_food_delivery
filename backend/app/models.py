@@ -41,3 +41,24 @@ class User(Base):
     lat: Mapped[float]
     lng: Mapped[float]
     budget: Mapped[int | None]
+
+class Cart(Base):
+    __tablename__ = "carts"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
+    items: Mapped[dict] = mapped_column(JSON)  # {dish_id: quantity}
+
+class Preview(Base):
+    __tablename__ = "previews"
+    id: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    snapshot: Mapped[dict] = mapped_column(JSON)
+    expires_at: Mapped[float]
+
+class Order(Base):
+    __tablename__ = "orders"
+    id: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    snapshot: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[float]
+    cancelled: Mapped[bool] = mapped_column(default=False)
