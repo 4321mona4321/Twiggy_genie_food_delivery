@@ -29,7 +29,7 @@ async def run(intent, base=BASE):
                 calls += 1
                 result = await client.call_tool(name, args)
                 if result.is_error:
-                    raise RuntimeError(result.content[0].text)
+                    raise RuntimeError(getattr(result.content[0], "text", str(result.content[0])))
                 return result.structured_content
             found = (await call("search_restaurants", {"max_price": limit}))["result"]
             ids = [d["id"] for r in found for d in r["dishes"]]
