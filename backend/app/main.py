@@ -1,7 +1,34 @@
+from contextlib import asynccontextmanager
+from types import SimpleNamespace
+from fastapi import HTTPException
+from fastapi.responses import JSONResponse
+from starlette.datastructures import Headers
+from starlette.routing import Route
+from app.db import Session
+from app.mcp_server import mcp
 from fastapi import Depends, FastAPI
 from app.auth import current_user, router
 
-app = FastAPI(title="Twiggy Genie")
+@asynccontextmanager
+async def lifespan(app):
+    inner = mcp.streamable_http_app(stateless_http=True, json_response=True)
+    app.state.mcp = inner
+    async with inner.router.lifespan_context(inner):
+        yield
+
+class McpGate:
+    """Reject requests without a valid user token before they reach MCP."""
+    async def __call__(self, scope, receive, send):
+        token = Headers(scope=scope).get("authorization", "").removeprefix("Bearer ")
+        try:
+            async with Session() as s:
+                await current_user(SimpleNamespace(credentials=token), s)
+        except HTTPException:
+            return await JSONResponse({"detail": "Bearer token required"}, 401)(scope, receive, send)
+        await scope["app"].state.mcp(scope, receive, send)
+
+app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
+app.router.routes.append(Route("/mcp", McpGate()))
 app.include_router(router)
 
 @app.get("/api/me")
