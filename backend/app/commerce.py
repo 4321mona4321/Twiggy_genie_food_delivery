@@ -1,5 +1,5 @@
 """All commerce rules. REST now and MCP later must both call these."""
-import math, time, uuid
+import math, re, time, uuid
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete, select
 from app.guardrails import needs_reconfirmation, violations
@@ -9,6 +9,8 @@ IST = timezone(timedelta(hours=5, minutes=30))
 SPEED_KMPH, PREVIEW_TTL, STEP_SECONDS = 20, 300, 20
 STAGES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"]
 clock = time.time
+
+SWEET = re.compile(r"\b(sweets?|desserts?|mithai|cakes?|ice[ -]?creams?)\b", re.I)
 
 class Refused(Exception):
     def __init__(self, message, status=409):
@@ -34,7 +36,11 @@ async def search(s, user, query=None, cuisine=None, veg_only=False, max_price=No
     stmt = select(Restaurant, Dish).join(Dish, Dish.restaurant_id == Restaurant.id).where(Restaurant.city == user.city)
     if cuisine: stmt = stmt.where(Restaurant.cuisine.ilike(cuisine))
     if min_rating: stmt = stmt.where(Restaurant.rating >= min_rating)
-    if query: stmt = stmt.where(Dish.name.icontains(query, autoescape=True))
+    if query:
+        match = Dish.name.icontains(query, autoescape=True) | Restaurant.name.icontains(query, autoescape=True)
+        if SWEET.search(query):  # a craving, not a dish name
+            match = match | (Restaurant.cuisine == "Desserts")
+        stmt = stmt.where(match)
     if max_price: stmt = stmt.where(Dish.price <= max_price)
     if veg_only: stmt = stmt.where(Dish.veg_type == "veg")
     found = {}

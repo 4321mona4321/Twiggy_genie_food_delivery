@@ -1,7 +1,7 @@
 """Eight MCP tools. Each one only authenticates and calls app.commerce."""
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
-from typing import Literal
+from typing import Literal, cast
 from fastapi import HTTPException
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
@@ -67,15 +67,17 @@ async def signed_in(ctx: Context):
 async def search_restaurants(ctx: Context, query: str | None = None, cuisine: str | None = None,
                              veg_only: bool = False, max_price: int | None = None,
                              min_rating: float | None = None, max_eta: int | None = None) -> list[Restaurant]:
-    """Open restaurants in the user's city with dishes safe for their diet and allergies. query matches dish names."""
+    """Open restaurants in the user's city with dishes safe for their diet and allergies. query matches dish or restaurant names; sweet, dessert, cake or ice cream also return dessert places."""
     async with signed_in(ctx) as (s, u):
-        return await c.search(s, u, query, cuisine, veg_only, max_price, min_rating, max_eta)
+        rows = await c.search(s, u, query, cuisine, veg_only, max_price, min_rating, max_eta)
+        return cast(list[Restaurant], rows)
 
 @mcp.tool()
 async def get_menu(ctx: Context, restaurant_id: str) -> list[Dish]:
     """Safe dishes at one open restaurant."""
     async with signed_in(ctx) as (s, u):
-        return await c.menu(s, u, restaurant_id)
+        rows = await c.menu(s, u, restaurant_id)
+        return cast(list[Dish], rows)
 
 @mcp.tool()
 async def add_to_cart(ctx: Context, dish_id: str, quantity: int = 1,
@@ -87,34 +89,40 @@ async def add_to_cart(ctx: Context, dish_id: str, quantity: int = 1,
                 raise c.Refused("Quantity to add must be at least 1", 422)
             cart = await s.get(Cart, u.id)
             quantity += cart.items.get(dish_id, 0) if cart else 0
-        return await c.set_item(s, u, dish_id, quantity)
+        data = await c.set_item(s, u, dish_id, quantity)
+        return cast(CartOut, data)
 
 @mcp.tool()
 async def view_cart(ctx: Context) -> CartOut:
     """Current cart with server-calculated total."""
     async with signed_in(ctx) as (s, u):
-        return await c.view_cart(s, u)
+        data = await c.view_cart(s, u)
+        return cast(CartOut, data)
 
 @mcp.tool()
 async def preview_order(ctx: Context) -> PreviewOut:
     """Preview the cart. Show it to the user and wait for their yes."""
     async with signed_in(ctx) as (s, u):
-        return await c.preview(s, u)
+        data = await c.preview(s, u)
+        return cast(PreviewOut, data)
 
 @mcp.tool()
 async def place_order(ctx: Context, confirmation_id: str, confirm_large: bool = False) -> OrderOut:
     """Only after the user says yes. Set confirm_large only after a second yes for totals above ₹2,000."""
     async with signed_in(ctx) as (s, u):
-        return await c.place(s, u, confirmation_id, confirm_large)
+        data = await c.place(s, u, confirmation_id, confirm_large)
+        return cast(OrderOut, data)
 
 @mcp.tool()
 async def track_order(ctx: Context, order_id: str) -> OrderOut:
     """Current order status."""
     async with signed_in(ctx) as (s, u):
-        return await c.track(s, u, order_id)
+        data = await c.track(s, u, order_id)
+        return cast(OrderOut, data)
 
 @mcp.tool()
 async def cancel_order(ctx: Context, order_id: str) -> OrderOut:
     """Cancel an order that is not yet being prepared."""
     async with signed_in(ctx) as (s, u):
-        return await c.cancel(s, u, order_id)
+        data = await c.cancel(s, u, order_id)
+        return cast(OrderOut, data)

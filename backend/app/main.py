@@ -37,9 +37,11 @@ async def me(user=Depends(current_user)):
 
 from fastapi.responses import JSONResponse
 from app.api import router as commerce_router
+from app.chat_api import router as chat_router
 from app.commerce import Refused
 
 app.include_router(commerce_router)
+app.include_router(chat_router)
 
 @app.exception_handler(Refused)
 async def refused(request, exc):
