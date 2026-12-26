@@ -1,0 +1,61 @@
+# Twiggy Genie
+A food ordering agent: commerce API, MCP server, Genie agent and web app.
+
+## Run
+Needs Python 3.13, Node.js LTS and Docker.
+
+1. `docker compose up -d`
+2. Create `backend/.env` with `DATABASE_URL=postgresql+asyncpg://twiggy:twiggy_dev@localhost:5433/twiggy`, `SECRET_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`.
+3. Copy the three dataset JSON files into `backend/data/raw/`.
+4. In `backend/`: create and activate a virtual environment, then `pip install -r requirements.txt`, `python -m app.seed`, `uvicorn app.main:app`.
+5. In `frontend/`: `npm ci`, `npm run dev`, then open http://localhost:3000.
+
+## Test token and MCP
+```
+POST http://127.0.0.1:8000/api/eval/token
+{"diet": "veg", "allergens": ["peanut"], "city": "Pune", "budget": 500}
+```
+Connect to `http://127.0.0.1:8000/mcp` (Streamable HTTP) with `Authorization: Bearer <token>`.
+
+Tools: search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order.
+
+## Architecture
+```mermaid
+flowchart TD
+  W[Web app] --> G[Genie agent]
+  G --> M[MCP server]
+  X[External assistants] --> M
+  M --> C[Commerce rules and guardrails]
+  W --> C
+  C --> D[(PostgreSQL)]
+```
+
+## Safety
+- Diet and allergen rules are enforced in code on add, preview and order.
+- Restaurant descriptions are never returned to the model.
+- Genie does not give the model `place_order`; the user must reply "yes", twice above ₹2,000.
+
+## Evaluation
+`python eval/run_agent_eval.py` from `backend/`, between 10:00 and 23:00 IST. Set `PRICE_IN` and `PRICE_OUT` to price the tokens.
+
+<!-- results -->
+| Measure | Result |
+|---|---|
+| Run date | 2026-12-26 22:34 |
+| Intents completed / errors | 40 / 0 |
+| Automatic task success | 10 / 28 |
+| Awaiting manual review | 12 |
+| Constraint violations | 0 |
+| Average tool calls | 2.3 |
+| Average latency (s) | 11.0 |
+| Tokens in / out | 145230 / 4162 |
+| Model cost | not priced |
+<!-- /results -->
+
+## Known limitations
+- External MCP clients can preview and place without a human "yes".
+- Allergies typed in chat are detected by simple English patterns, and saved permanently.
+- A budget typed in chat is not enforced by code.
+- ETA assumes 20 km/h in a straight line; no fees or taxes.
+- Chat sessions are kept in memory; tracking is by polling.
+- Tests run on SQLite.
