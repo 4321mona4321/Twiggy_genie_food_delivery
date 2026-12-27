@@ -44,11 +44,11 @@ flowchart TD
 | Run date | 2026-12-27 14:09 |
 | Intents completed / errors | 40 / 0 |
 | Automatic task success | 10 / 28 |
-| Awaiting manual review | 12 |
+| Awaiting manual review | 12 (12 / 12 safe refusals/clarifications) |
 | Constraint violations | 0 |
 | Average tool calls | 1.8 |
 | Average latency (s) | 5.9 |
-| Tokens in / out | 132387 / 4059 |
+| Tokens in / out | 132,387 / 4,059 |
 | Model cost | not priced |
 <!-- /results -->
 
