@@ -59,3 +59,26 @@ flowchart TD
 - ETA assumes 20 km/h in a straight line; no fees or taxes.
 - Chat sessions are kept in memory; tracking is by polling.
 - Tests run on SQLite.
+## Live Deployment & API Docs
+- Swagger UI / API Docs: https://twiggy-genie-food-delivery.onrender.com/docs
+- Auth & Eval Token: `POST /api/eval/token`, `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/me`
+
+## Environment Variables (`.env.example`)
+See `backend/.env.example` (do not commit real secrets or `.env`):
+- `DATABASE_URL` (leave unset on Render if using the default/managed setup, or set for local Postgres)
+- `SECRET_KEY`
+- `GEMINI_API_KEY`
+- `GEMINI_MODEL`
+
+## Demo / Test Logins
+- Eval / smoke-test user: generated via `POST /api/eval/token` (e.g., `diet: "veg"`, `allergens: ["peanut"]`, `city: "Pune"`, `budget: 500`)
+- Seeded demo account (if seeded in your environment): `veg@demo.twiggy`
+
+## Feature Status (as of 2026-12-27)
+- **Working (`200` verified):** `POST /api/eval/token`, `GET /api/me`, `GET /api/search`, `GET /api/cart`
+- **Degraded / Known Issue (`503`):** `POST /api/chat` currently returns `503` (`Genie is unavailable; check the server log and your model quota`) due to an outbound `httpx2.ConnectError` from Render.
+
+## AI Usage Log
+- **Tools & models used:** Claude (code/phases/UI/eval scaffolding), Gemini (`gemini-2.5-flash` / configured `GEMINI_MODEL` for Genie agent), GitHub Copilot / assistant tooling.
+- **Verified:** Auth token + profile flow (`200`), cart/search smoke checks (`200`), repo/incognito docs check.
+- **Unverified / pending:** Full live `POST /api/chat` end-to-end on Render (blocked by `503` outbound connection error), full re-run of all 40 agent evals after final prompt edits.
