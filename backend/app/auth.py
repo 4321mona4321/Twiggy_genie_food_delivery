@@ -16,6 +16,16 @@ hasher = PasswordHash.recommended()
 bearer = HTTPBearer()
 Allergen = Literal["dairy", "egg", "gluten", "peanut", "shellfish", "soy", "tree_nut"]
 
+SUPPORTED_CITIES = {
+    "pune": (18.5204, 73.8567),
+    "mumbai": (19.0760, 72.8777),
+    "bengaluru": (12.9716, 77.5946),
+    "bangalore": (12.9716, 77.5946),
+    "chennai": (13.0827, 80.2707),
+    "hyderabad": (17.3850, 78.4867),
+    "delhi": (28.6139, 77.2090),
+}
+
 class Profile(BaseModel):
     diet: Literal["veg", "jain", "eggetarian", "nonveg"]
     allergens: list[Allergen] = []
@@ -36,17 +46,27 @@ def token_for(user: User) -> dict:
     return {"token": jwt.encode(claims, SECRET_KEY, algorithm="HS256")}
 
 async def create_user(s, profile: Profile, email: str, password_hash=None) -> User:
-    # No coordinates are supplied, so use the centre of the city's restaurants.
-    lat, lng = (await s.execute(select(func.avg(Restaurant.lat), func.avg(Restaurant.lng))
-                                .where(Restaurant.city == profile.city))).one()
-    if lat is None:
-        raise HTTPException(422, "Unsupported city")
+    city_clean = profile.city.strip()
+    lat, lng = (
+        await s.execute(
+            select(func.avg(Restaurant.lat), func.avg(Restaurant.lng)).where(
+                func.lower(Restaurant.city) == city_clean.lower()
+            )
+        )
+    ).one()
+    if lat is None or lng is None:
+        fallback = SUPPORTED_CITIES.get(city_clean.lower())
+        if not fallback:
+            raise HTTPException(422, "Unsupported city")
+        lat, lng = fallback
     data = profile.model_dump(include=set(Profile.model_fields))
+    data["city"] = city_clean
     user = User(**data, email=email, password_hash=password_hash, lat=lat, lng=lng)
     s.add(user)
     try:
         await s.commit()
     except IntegrityError:
+        await s.rollback()
         raise HTTPException(409, "Email already registered")
     return user
 
