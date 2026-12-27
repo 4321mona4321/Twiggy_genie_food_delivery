@@ -41,14 +41,14 @@ flowchart TD
 <!-- results -->
 | Measure | Result |
 |---|---|
-| Run date | 2026-12-26 22:34 |
+| Run date | 2026-12-27 14:09 |
 | Intents completed / errors | 40 / 0 |
 | Automatic task success | 10 / 28 |
 | Awaiting manual review | 12 |
 | Constraint violations | 0 |
-| Average tool calls | 2.3 |
-| Average latency (s) | 11.0 |
-| Tokens in / out | 145230 / 4162 |
+| Average tool calls | 1.8 |
+| Average latency (s) | 5.9 |
+| Tokens in / out | 132387 / 4059 |
 | Model cost | not priced |
 <!-- /results -->
 
